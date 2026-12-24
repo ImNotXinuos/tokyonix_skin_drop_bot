@@ -10,7 +10,6 @@ RARITY_MULTIPLIER = {
     "Epic": 0.12,
     "Legendary": 0.035,
     "Arcane": 0.008,
-    "Nameless": 0.002,
 }
 
 def item_weight(item: dict[str, Any]) -> float:
@@ -22,7 +21,7 @@ def item_weight(item: dict[str, Any]) -> float:
     return max(0.0000001, rarity_factor * price_factor)
 
 def choose_skin(items: list[dict[str, Any]], rng: random.Random | None = None) -> dict[str, Any] | None:
-    eligible = [x for x in items if 1 <= int(x.get("price_gold", 0)) <= 1000000 and x.get("item_type") in {"weapon_skin", "knife_skin", "glove_skin"}]
+    eligible = [x for x in items if 1 <= int(x.get("price_gold", 0)) <= 50000 and x.get("item_type") in {"weapon_skin", "knife_skin", "glove_skin"}]
     if not eligible:
         return None
     weights = [item_weight(x) for x in eligible]
