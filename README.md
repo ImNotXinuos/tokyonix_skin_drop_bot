@@ -2,32 +2,37 @@
 
 Telegram group bot that tracks message activity and awards a skin drop at configurable message intervals.
 
-## Setup
+## запуск на BotHost
 
-1. Install Python 3.11+.
-2. Copy `.env.example` to `.env` and set `BOT_TOKEN`.
-3. Install dependencies: `pip install -r requirements.txt`.
-4. The reviewed 120-item catalog is already in `data/skins.json`.
-5. Run: `python bot.py` locally, or deploy the repository to Render using the included `render.yaml`.
+1. Создай Python-проект/бота в панели BotHost.
+2. Загрузи файлы репозитория целиком, сохрани структуру папок, особенно `data/skins.json`.
+3. Укажи Python 3.11 или новее.
+4. Установи зависимости из `requirements.txt` (если панель не делает это автоматически).
+5. В переменных окружения BotHost добавь:
+   - `BOT_TOKEN` — токен от BotFather.
+   - `DROP_EVERY_MESSAGES` — интервал сообщений до попытки дропа (по умолчанию 25).
+   - `DROP_COOLDOWN_SECONDS` — пауза между дропами (по умолчанию 3600 секунд).
+   - `DATABASE_PATH` — путь к SQLite (по умолчанию `data/bot.sqlite3`).
+6. Команда запуска: `python bot.py`.
+7. Добавь бота в группу и отключи Privacy Mode через BotFather, чтобы он видел обычные сообщения.
 
-Add the bot to the group and disable Telegram privacy mode in BotFather so it can count ordinary group messages. The bot does not need administrator rights to read messages when privacy mode is disabled. The `/health` endpoint is available for Render and uptime monitoring.
+## Каталог
 
-## Catalog
+- 120 предметов: 80 скинов оружия, 25 ножей и 15 перчаток.
+- Редкости: 10 Common, 15 Uncommon, 25 Rare, 30 Epic, 25 Legendary, 15 Arcane.
+- Цены: от 1 до 50 000 GOLD.
+- Каталог статический и не изменяет базу TOKYONIX CASINO.
 
-- 80 weapon skins, 25 knife skins, 15 glove skins.
-- Rarity distribution: 10 Common, 15 Uncommon, 25 Rare, 30 Epic, 25 Legendary, 15 Arcane.
-- Every catalog entry is enabled in the source catalog and priced from 1 through 50,000 GOLD.
-- The catalog is a static snapshot; it does not connect to or modify the TOKYONIX CASINO database.
+## Вероятности
 
-## Drop rules
+Вес предмета рассчитывается по формуле:
 
-- Only weapon, knife, and glove skins are eligible.
-- Items priced above 50,000 GOLD are excluded.
-- Each item's relative weight is reduced by both rarity and price:
-  `rarity_multiplier / (1 + price_gold / 2500) ** 2.2`.
-- On the final 120-item catalog, the most expensive skin's calculated chance in a single draw is approximately 0.00064% (well below 1%). This is a relative probability for the current catalog and formula, not a guarantee over a fixed number of drops.
-- Configure message interval and cooldown with `DROP_EVERY_MESSAGES` and `DROP_COOLDOWN_SECONDS`.
+`rarity_multiplier / (1 + price_gold / 2500) ** 2.2`
 
-## Important
+Дорогие и редкие предметы выпадают существенно реже. Вероятность самого дорогого предмета в текущем каталоге — около 0.00064% за один розыгрыш.
 
-The current bot posts the winner and item details as text. It stores message activity and awarded items in SQLite. Set a real Telegram bot token in the hosting environment; never commit `.env` or the token. On Render, add `BOT_TOKEN` as a secret environment variable. Note: the included SQLite database is stored on the service filesystem; on a free Render instance it is not durable across all redeploys/restarts. Use a persistent disk or move storage to PostgreSQL before relying on long-term activity and drop history.
+## Хранение данных
+
+Бот хранит активность, состояние чатов и историю дропов в SQLite. Убедись, что BotHost сохраняет файлы проекта между перезапусками. Если файловая система временная или сбрасывается при пересоздании проекта, нужна внешняя постоянная база данных.
+
+Токен хранить только в переменных окружения BotHost. Не загружай `.env` с настоящим токеном в GitHub.
