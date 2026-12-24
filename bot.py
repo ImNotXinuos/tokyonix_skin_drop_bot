@@ -6,7 +6,6 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
 from aiogram.types import Message
 from dotenv import load_dotenv
-from aiohttp import web
 from drop_engine import choose_skin
 
 load_dotenv()
@@ -74,9 +73,6 @@ async def stats(message: Message):
         cur=await db.execute("SELECT messages FROM activity WHERE chat_id=? AND user_id=?",(message.chat.id,message.from_user.id)); row=await cur.fetchone()
     await message.answer(f"📊 Твоя активность: {row[0] if row else 0} сообщений в этом чате.")
 
-async def health(request: web.Request):
-    return web.json_response({"status": "ok", "app": "Tokyonix Skin Drop Bot"})
-
 async def main():
     if not TOKEN:
         raise RuntimeError("Set BOT_TOKEN in .env")
@@ -88,18 +84,9 @@ async def main():
     dp.message.register(stats, Command("стата"))
     dp.message.register(on_message, F.chat.type.in_({"group", "supergroup"}))
 
-    app = web.Application()
-    app.router.add_get("/health", health)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", "10000")))
-    await site.start()
-    print(f"Health endpoint listening on port {os.getenv('PORT', '10000')}")
-
     try:
         await dp.start_polling(bot)
     finally:
-        await runner.cleanup()
         await bot.session.close()
 
 if __name__ == "__main__": asyncio.run(main())
