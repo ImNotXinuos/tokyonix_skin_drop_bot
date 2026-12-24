@@ -8,9 +8,9 @@ Telegram group bot that tracks message activity and awards a skin drop at config
 2. Copy `.env.example` to `.env` and set `BOT_TOKEN`.
 3. Install dependencies: `pip install -r requirements.txt`.
 4. The reviewed 120-item catalog is already in `data/skins.json`.
-5. Run: `python bot.py`.
+5. Run: `python bot.py` locally, or deploy the repository to Render using the included `render.yaml`.
 
-Add the bot to the group and disable Telegram privacy mode in BotFather so it can count ordinary group messages. The bot does not need administrator rights to read messages when privacy mode is disabled.
+Add the bot to the group and disable Telegram privacy mode in BotFather so it can count ordinary group messages. The bot does not need administrator rights to read messages when privacy mode is disabled. The `/health` endpoint is available for Render and uptime monitoring.
 
 ## Catalog
 
@@ -30,4 +30,4 @@ Add the bot to the group and disable Telegram privacy mode in BotFather so it ca
 
 ## Important
 
-The current bot posts the winner and item details as text. It stores message activity and awarded items in SQLite. Set a real Telegram bot token in the hosting environment; never commit `.env` or the token.
+The current bot posts the winner and item details as text. It stores message activity and awarded items in SQLite. Set a real Telegram bot token in the hosting environment; never commit `.env` or the token. On Render, add `BOT_TOKEN` as a secret environment variable. Note: the included SQLite database is stored on the service filesystem; on a free Render instance it is not durable across all redeploys/restarts. Use a persistent disk or move storage to PostgreSQL before relying on long-term activity and drop history.
