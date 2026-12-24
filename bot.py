@@ -14,7 +14,25 @@ DB_PATH = os.getenv("DATABASE_PATH", "data/bot.sqlite3")
 DROP_EVERY = max(1, int(os.getenv("DROP_EVERY_MESSAGES", "25")))
 COOLDOWN = max(0, int(os.getenv("DROP_COOLDOWN_SECONDS", "3600")))
 BASE_DIR = Path(__file__).resolve().parent
-CATALOG = BASE_DIR / "data" / "skins.json"
+def find_catalog() -> Path:
+    # BotHost may use a working directory different from the script directory.
+    candidates = [
+        BASE_DIR / "data" / "skins.json",
+        Path.cwd() / "data" / "skins.json",
+        BASE_DIR.parent / "data" / "skins.json",
+        BASE_DIR / "skins.json",
+        Path.cwd() / "skins.json",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate.resolve()
+    checked = ", ".join(str(p) for p in candidates)
+    raise RuntimeError(
+        "Skin catalog not found. Expected data/skins.json beside bot.py. "
+        f"Checked: {checked}. Make sure BotHost deploys the repository data folder."
+    )
+
+CATALOG = find_catalog()
 
 async def init_db():
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
