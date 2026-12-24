@@ -48,7 +48,7 @@ async def on_message(message: Message):
         await db.execute("UPDATE chat_state SET last_drop=? WHERE chat_id=?",(now,chat_id))
         await db.execute("INSERT INTO drops(chat_id,user_id,skin_id,skin_name,price_gold,created_at) VALUES(?,?,?,?,?,?)",(chat_id,user_id,str(skin.get("id", "")),skin.get("name","Без названия"),int(skin["price_gold"]),now))
         await db.commit()
-    await message.answer(f"🎁 ДРОП! {message.from_user.full_name} получает:\\n<b>{skin.get('name','Скин')}</b>\\nРедкость: {skin.get('rarity','—')}\\nЦена: {int(skin['price_gold']):,} GOLD".replace(","," "))
+    await message.answer(f"🎁 ДРОП! {message.from_user.full_name} получает:\\n{skin.get('name','Скин')}\\nРедкость: {skin.get('rarity','—')}\\nЦена: {int(skin['price_gold']):,} GOLD".replace(","," "))
 
 async def stats(message: Message):
     if not message.from_user: return
