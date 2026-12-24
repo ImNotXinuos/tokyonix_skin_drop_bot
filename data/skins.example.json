@@ -1,0 +1,10 @@
+[
+  {
+    "id": "example-001",
+    "name": "Example skin",
+    "item_type": "weapon_skin",
+    "rarity": "Common",
+    "price_gold": 250,
+    "image_url": ""
+  }
+]
