@@ -14,7 +14,19 @@ DB_PATH = os.getenv("DATABASE_PATH", "data/bot.sqlite3")
 DROP_EVERY = max(1, int(os.getenv("DROP_EVERY_MESSAGES", "25")))
 COOLDOWN = max(0, int(os.getenv("DROP_COOLDOWN_SECONDS", "3600")))
 BASE_DIR = Path(__file__).resolve().parent
-CATALOG = BASE_DIR / "data" / "skins.json"
+CATALOG_CANDIDATES = (
+    BASE_DIR / "data" / "skins.json",
+    Path.cwd() / "data" / "skins.json",
+    BASE_DIR / "skins.json",
+    Path.cwd() / "skins.json",
+)
+
+def find_catalog() -> Path:
+    for candidate in CATALOG_CANDIDATES:
+        if candidate.is_file():
+            return candidate
+    searched = ", ".join(str(p) for p in CATALOG_CANDIDATES)
+    raise RuntimeError(f"Skin catalog not found. Checked: {searched}")
 
 async def init_db():
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
@@ -27,10 +39,9 @@ async def init_db():
         await db.commit()
 
 async def load_catalog():
-    if not CATALOG.exists():
-        raise RuntimeError(f"Skin catalog not found: {CATALOG}. Upload the data/skins.json file and preserve the data/ folder structure.")
+    catalog_path = find_catalog()
     try:
-        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        data = json.loads(catalog_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise RuntimeError(f"Cannot read skin catalog: {exc}") from exc
     if not isinstance(data, list) or not data:
@@ -46,7 +57,7 @@ async def load_catalog():
         if item.get("item_type") not in {"weapon_skin", "knife_skin", "glove_skin"}:
             raise RuntimeError(f"Unsupported item type for skin {item_id}")
         price = int(item.get("price_gold", 0))
-        if not 1 <= price <= 50000:
+        if not 1 <= price <= 1000000:
             raise RuntimeError(f"Skin {item_id} has an invalid GOLD price")
     return data
 
@@ -79,7 +90,7 @@ async def main():
         raise RuntimeError("Set BOT_TOKEN in .env")
     await init_db()
     catalog = await load_catalog()
-    print(f"Loaded {len(catalog)} skins from {CATALOG}")
+    print(f"Loaded {len(catalog)} skins from {find_catalog()}")
     bot = Bot(TOKEN)
     dp = Dispatcher()
     dp.message.register(stats, Command("стата"))
