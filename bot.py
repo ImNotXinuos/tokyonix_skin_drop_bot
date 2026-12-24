@@ -26,11 +26,28 @@ async def init_db():
         await db.commit()
 
 async def load_catalog():
-    if not CATALOG.exists(): return []
+    if not CATALOG.exists():
+        raise RuntimeError(f"Skin catalog not found: {CATALOG}")
     try:
-        data=json.loads(CATALOG.read_text(encoding="utf-8"))
-        return data if isinstance(data,list) else []
-    except (OSError,json.JSONDecodeError): return []
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Cannot read skin catalog: {exc}") from exc
+    if not isinstance(data, list) or not data:
+        raise RuntimeError("Skin catalog must be a non-empty JSON list")
+    seen = set()
+    for item in data:
+        if not isinstance(item, dict):
+            raise RuntimeError("Every catalog entry must be an object")
+        item_id = str(item.get("id", ""))
+        if not item_id or item_id in seen:
+            raise RuntimeError(f"Missing or duplicate skin id: {item_id!r}")
+        seen.add(item_id)
+        if item.get("item_type") not in {"weapon_skin", "knife_skin", "glove_skin"}:
+            raise RuntimeError(f"Unsupported item type for skin {item_id}")
+        price = int(item.get("price_gold", 0))
+        if not 1 <= price <= 50000:
+            raise RuntimeError(f"Skin {item_id} has an invalid GOLD price")
+    return data
 
 async def on_message(message: Message):
     if not message.chat or not message.from_user or message.from_user.is_bot: return
@@ -48,7 +65,7 @@ async def on_message(message: Message):
         await db.execute("UPDATE chat_state SET last_drop=? WHERE chat_id=?",(now,chat_id))
         await db.execute("INSERT INTO drops(chat_id,user_id,skin_id,skin_name,price_gold,created_at) VALUES(?,?,?,?,?,?)",(chat_id,user_id,str(skin.get("id", "")),skin.get("name","Без названия"),int(skin["price_gold"]),now))
         await db.commit()
-    await message.answer(f"🎁 ДРОП! {message.from_user.full_name} получает:\\n{skin.get('name','Скин')}\\nРедкость: {skin.get('rarity','—')}\\nЦена: {int(skin['price_gold']):,} GOLD".replace(","," "))
+    await message.answer(f"🎁 ДРОП! {message.from_user.full_name} получает:\n{skin.get('name','Скин')}\nРедкость: {skin.get('rarity','—')}\nЦена: {int(skin['price_gold']):,} GOLD".replace(","," "))
 
 async def stats(message: Message):
     if not message.from_user: return
@@ -59,6 +76,8 @@ async def stats(message: Message):
 async def main():
     if not TOKEN: raise RuntimeError("Set BOT_TOKEN in .env")
     await init_db()
+    catalog = await load_catalog()
+    print(f"Loaded {len(catalog)} skins from {CATALOG}")
     bot=Bot(TOKEN); dp=Dispatcher()
     dp.message.register(stats,Command("стата"))
     dp.message.register(on_message,F.chat.type.in_({"group","supergroup"}))
