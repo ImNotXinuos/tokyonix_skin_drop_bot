@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: tokyonix-skin-drop-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    healthCheckPath: /health
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: DROP_EVERY_MESSAGES
+        value: "25"
+      - key: DROP_COOLDOWN_SECONDS
+        value: "3600"
+      - key: DATABASE_PATH
+        value: "data/bot.sqlite3"
