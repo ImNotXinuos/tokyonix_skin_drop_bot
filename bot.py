@@ -13,7 +13,8 @@ TOKEN = os.getenv("BOT_TOKEN", "")
 DB_PATH = os.getenv("DATABASE_PATH", "data/bot.sqlite3")
 DROP_EVERY = max(1, int(os.getenv("DROP_EVERY_MESSAGES", "25")))
 COOLDOWN = max(0, int(os.getenv("DROP_COOLDOWN_SECONDS", "3600")))
-CATALOG = Path("data/skins.json")
+BASE_DIR = Path(__file__).resolve().parent
+CATALOG = BASE_DIR / "data" / "skins.json"
 
 async def init_db():
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
@@ -27,7 +28,7 @@ async def init_db():
 
 async def load_catalog():
     if not CATALOG.exists():
-        raise RuntimeError(f"Skin catalog not found: {CATALOG}")
+        raise RuntimeError(f"Skin catalog not found: {CATALOG}. Upload the data/skins.json file and preserve the data/ folder structure.")
     try:
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
